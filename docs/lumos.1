@@ -1,110 +1,133 @@
-.\" Manpage for brightness(1)
-.TH BRIGHTNESS 1 "April 2025" "1.0" "Brightness Control"
+.\" Manpage for lumos(1)
+.TH LUMOS 1 "December 2026" "lumos" "User Commands"
 .SH NAME
-brightness \- control internal and external display backlight brightness
+lumos \- query and set display backlight brightness on Linux
 .SH SYNOPSIS
-.B brightness
-[\fB-m\fR|\fB--machine-readable\fR] \
-[\fB-r\fR|\fB--human-readable\fR] \
-[\fB-a up|down\fR|\fB--adjust up|down\fR] \
-[\fB-s VALUE\fR|\fB--set VALUE\fR] \
-[\fB-R\fR|\fB--raw\fR] \
-[\fB-n\fR|\fB--nodisplay\fR] \
-[\fB-d IFACE\fR|\fB--device IFACE\fR] \
-[\fB-P\fR|\fB--persist-device\fR] \
-[\fB-x CONNECTOR\fR|\fB--external CONNECTOR\fR] \
-[\fB--profile-new NAME\fR] \
-[\fB--profile-load NAME\fR] \
-[\fB-h\fR|\fB--help\fR]
+.B lumos
+[\fB\-m\fR|\fB\-\-machine\-readable\fR]
+[\fB\-r\fR|\fB\-\-human\-readable\fR]
+[\fB\-a\fR \fIup\fR|\fIdown\fR]
+[\fB\-s\fR \fIVALUE\fR [\fB\-R\fR]]
+[\fB\-n\fR]
+[\fB\-d\fR \fIIFACE\fR [\fB\-P\fR]]
+[\fB\-x\fR \fICONNECTOR\fR]
+.br
+.B lumos
+.B \-\-setup
+.br
+.B lumos
+.B \-h
 .SH DESCRIPTION
-.B brightness
-is a command-line utility to query and set the brightness of internal backlight interfaces (e.g. laptop panels via \fI/sys/class/backlight\fR) and external monitors supporting DDC/CI via \fI/dev/i2c-*\/drm_dp_aux*\fR.  It can display raw and percentage values, step-adjust up or down, save a chosen interface, and stub in profiles.
+.B lumos
+reads and writes the brightness of an internal backlight under
+\fI/sys/class/backlight\fR.
+After an internal brightness change it shows a small X11 popup for about
+one second, unless \fB\-n\fR is given.
 .PP
-By default, without options, it prints usage help.
+It also has experimental support for external monitors over DDC/CI
+(\fB\-x\fR), using i2c\-dev.
+.PP
+With no action option it prints usage and exits with status 1.
+Unless \fB\-h\fR, \fB\-\-setup\fR or a profile option is given, a backlight
+interface the user can read and write must exist, or
+.B lumos
+exits with an error (this also applies to \fB\-x\fR; see BUGS).
 .SH OPTIONS
 .TP
-\fB-m\fR, \fB--machine-readable\fR
-Print the raw brightness value (integer).
+\fB\-m\fR, \fB\-\-machine\-readable\fR
+Print the raw brightness value as an integer.
 .TP
-\fB-r\fR, \fB--human-readable\fR
-Print both raw and percentage:  
-Internal: “Internal backlight: raw=XXX, max=YYY, percent=ZZZ%”  
-External: “External 'NAME': raw=XXX, max=YYY, percent=ZZZ%”
+\fB\-r\fR, \fB\-\-human\-readable\fR
+Print raw value, maximum and percent, for example
+.br
+Internal backlight: raw=450, max=1000, percent=45%
 .TP
-\fB-a up|down\fR, \fB--adjust up|down\fR
-Step adjust brightness by 10% of maximum (internal or via DDC/CI).
+\fB\-a\fR, \fB\-\-adjust\fR \fIup\fR|\fIdown\fR
+Step brightness up or down by 10% of the maximum, clamped to the valid range.
 .TP
-\fB-s VALUE\fR, \fB--set VALUE\fR
-Set brightness.  By default, VALUE is percent (0–100).  With \fB-R\fR, VALUE is the raw backlight value.
+\fB\-s\fR, \fB\-\-set\fR \fIVALUE\fR
+Set brightness. \fIVALUE\fR is a percent (0\(en100; out\-of\-range values are
+clamped with a warning) unless \fB\-R\fR is given.
 .TP
-\fB-R\fR, \fB--raw\fR
-Treat \fB-s VALUE\fR as a raw backlight number, not percentage.
+\fB\-R\fR, \fB\-\-raw\fR
+Treat the \fB\-s\fR value as a raw value instead of a percent.
 .TP
-\fB-n\fR, \fB--nodisplay\fR
-Suppress the X11 on-screen popup when changing internal brightness.
+\fB\-n\fR, \fB\-\-nodisplay\fR
+Do not show the X11 popup after changing internal brightness.
 .TP
-\fB-d IFACE\fR, \fB--device IFACE\fR
-Select a specific internal backlight interface under \fI/sys/class/backlight/IFACE\fR.
+\fB\-d\fR, \fB\-\-device\fR \fIIFACE\fR
+Use \fI/sys/class/backlight/IFACE\fR instead of the saved default or the
+first usable interface found.
 .TP
-\fB-P\fR, \fB--persist-device\fR
-Save the chosen internal interface to \~/.config/brightness/config so it’s used as default.
+\fB\-P\fR, \fB\-\-persist\-device\fR
+Save the interface given with \fB\-d\fR as the default for later runs.
 .TP
-\fB-x CONNECTOR\fR, \fB--external CONNECTOR\fR
-Target an external monitor by connector name (e.g. “HDMI-1” or “eDP-1”).  Uses DDC/CI over i2c-dev or drm_dp_aux nodes.
+\fB\-x\fR, \fB\-\-external\fR \fICONNECTOR\fR
+Act on an external monitor by DRM connector name (for example HDMI\-1,
+also matched as HDMI\-A\-1). With \fB\-x\fR, the \fB\-m\fR, \fB\-r\fR,
+\fB\-a\fR and \fB\-s\fR options apply to the monitor. Experimental; see BUGS.
 .TP
-\fB--profile-new NAME\fR
-Stub: create a new profile named NAME (interactive TUI not yet implemented).
+\fB\-U\fR, \fB\-\-setup\fR
+Must be run as root. Writes \fI/etc/udev/rules.d/90\-lumos.rules\fR, which
+gives the \fBvideo\fR group write access to backlight (and LED) brightness
+files, reloads udev, fixes the existing files once, prints a summary and
+exits. Does nothing if a 90\-lumos.rules file already exists in
+\fI/etc/udev/rules.d\fR or \fI/lib/udev/rules.d\fR.
 .TP
-\fB--profile-load NAME\fR
-Stub: load and apply a saved profile.
+\fB\-\-profile\-new\fR \fINAME\fR, \fB\-\-profile\-load\fR \fINAME\fR
+Placeholders for future profiles. They currently do nothing and exit 0.
 .TP
-\fB-h\fR, \fB--help\fR
-Display this help message and exit successfully.
+\fB\-h\fR, \fB\-\-help\fR
+Print usage and exit.
 .SH EXIT STATUS
-.B brightness
-exits with
-.PP
-.TP
-0  
-on success, or  
-.TP
->0  
-if an error occurred (e.g., invalid option, cannot access backlight or DDC device).
+0 on success; 1 on an invalid option, a missing action, or an error
+accessing the backlight, the X display or the DDC device.
 .SH FILES
 .TP
-\fI~/.config/brightness/config\fR
-Stores the last persisted internal interface.
+\fI$XDG_CONFIG_HOME/lumos/config\fR (default \fI~/.config/lumos/config\fR)
+The interface saved with \fB\-P\fR.
 .TP
-\fI/sys/class/backlight/*/brightness\fR
-Internal backlight control.
+\fI/sys/class/backlight/*/brightness\fR, \fI/sys/class/backlight/*/max_brightness\fR
+Internal backlight value and maximum.
 .TP
-\fI/sys/class/backlight/*/max_brightness\fR
-Internal maximum value.
+\fI/etc/udev/rules.d/90\-lumos.rules\fR
+Rule written by \fB\-\-setup\fR.
 .SH EXAMPLES
 .TP
-Query the raw internal brightness:
-.IP
-\% brightness -m
+Show internal brightness:
+.B lumos \-r
 .TP
-Show nice internal status:
-.IP
-\% brightness -r
+Step brightness down without the popup:
+.B lumos \-a down \-n
 .TP
-Step external HDMI monitor down:
-.IP
-\% brightness -x HDMI-1 -a down
+Set internal brightness to 40%:
+.B lumos \-s 40
 .TP
-Set external monitor to 40%:
-.IP
-\% brightness -x HDMI-1 -s 40
+Use and remember a specific interface:
+.B lumos \-d intel_backlight \-P \-r
 .TP
-Save your preferred internal backlight (e.g. “intel_backlight”):
-.IP
-\% brightness -d intel_backlight -P
+Let members of the video group change brightness:
+.B sudo lumos \-\-setup
 .SH BUGS
-Profiles are not yet implemented; DDC/CI support may vary by kernel and driver.
+Linux only.
+.PP
+Even read\-only queries (\fB\-m\fR, \fB\-r\fR) need write access to the
+backlight brightness file, because interface detection checks for it.
+.PP
+The popup needs a running X server. Without one, an internal change is
+written and then
+.B lumos
+prints "Cannot open display" and exits 1; use \fB\-n\fR.
+.PP
+\fB\-x\fR still requires a usable internal backlight, so it fails on
+machines that have none.
+DDC/CI support is simplified: it sends a plain SMBus write to VCP code 0x10
+at address 0x37 rather than a full DDC/CI packet, so many monitors will not
+respond. drm_dp_aux nodes are detected but cannot be driven with the I2C
+ioctl.
+.PP
+Profiles are not implemented.
 .SH AUTHOR
 Written by kleinpanic.
 .SH LICENSE
 MIT License.
-
