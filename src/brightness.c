@@ -361,7 +361,7 @@ char *resolve_ddc_connector(const char *connector) {
 
     // also try mapping "HDMI-1" → "HDMI-A-1"
     char alt[64] = {0};
-    char *dash = strrchr(connector, '-');
+    const char *dash = strrchr(connector, '-');
     if (dash) {
         size_t prefix = dash - connector;
         if (prefix < sizeof(alt) && strlen(dash+1) < sizeof(alt) - prefix - 3) {
