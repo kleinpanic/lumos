@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build (${{ matrix.cc }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        cc: [gcc, clang]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential clang pkg-config libx11-dev libi2c-dev
+
+      - name: Build (warnings as errors)
+        run: make CC=${{ matrix.cc }} CFLAGS="-std=c11 -O2 -Wall -Wextra -Werror"
+
+      - name: Smoke test
+        run: |
+          # --help prints usage to stderr and exits 0
+          ./lumos --help 2> help.txt
+          cat help.txt
+          grep -q -- '--setup' help.txt
+
+      - name: Staged install and uninstall
+        run: |
+          make install DESTDIR="$RUNNER_TEMP/stage"
+          test -x "$RUNNER_TEMP/stage/usr/local/bin/lumos"
+          test -f "$RUNNER_TEMP/stage/usr/local/share/man/man1/lumos.1"
+          make uninstall DESTDIR="$RUNNER_TEMP/stage"
+          test ! -e "$RUNNER_TEMP/stage/usr/local/bin/lumos"
