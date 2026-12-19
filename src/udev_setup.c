@@ -54,7 +54,8 @@ static char *get_os_pretty_name(void) {
     if (!name) {
         struct utsname uts;
         if (uname(&uts) == 0) {
-            asprintf(&name, "%s %s", uts.sysname, uts.release);
+            if (asprintf(&name, "%s %s", uts.sysname, uts.release) < 0)
+                name = NULL;
         }
     }
     return name ? name : strdup("Unknown OS");
@@ -171,8 +172,9 @@ void run_udev_setup(void) {
     }
 
     /* 3) Retrigger only backlight & leds so new rules apply */
-    system("udevadm trigger --subsystem-match=backlight --action=add");
-    system("udevadm trigger --subsystem-match=leds      --action=add");
+    if (system("udevadm trigger --subsystem-match=backlight --action=add") != 0 ||
+        system("udevadm trigger --subsystem-match=leds      --action=add") != 0)
+        fprintf(stderr, "Warning: udevadm trigger for backlight/leds failed\n");
 
     /* 4) One-time pass to fix existing files */
     struct group *g = getgrnam("video");
@@ -192,8 +194,9 @@ void run_udev_setup(void) {
                      BACKLIGHT_BASE_PATH,
                      ent->d_name);
             if (chmod(path, 0664) == 0) {
-                if (vid != (gid_t)-1)
-                    chown(path, -1, vid);
+                if (vid != (gid_t)-1 && chown(path, -1, vid) != 0)
+                    fprintf(stderr, "Warning: chown %s to group video failed: %s\n",
+                            path, strerror(errno));
                 fixed++;
             }
         }
@@ -209,8 +212,9 @@ void run_udev_setup(void) {
                      "/sys/class/leds/%s/brightness",
                      ent->d_name);
             if (chmod(path, 0664) == 0) {
-                if (vid != (gid_t)-1)
-                    chown(path, -1, vid);
+                if (vid != (gid_t)-1 && chown(path, -1, vid) != 0)
+                    fprintf(stderr, "Warning: chown %s to group video failed: %s\n",
+                            path, strerror(errno));
                 fixed++;
             }
         }

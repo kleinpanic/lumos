@@ -61,7 +61,7 @@ static int save_interface(const char *iface) {
 static void print_usage(const char *prog) {
     fprintf(stderr,
       "Usage: %s [options]\n"
-      "  -U, --setup                  configure udev rules for lumos"
+      "  -U, --setup                  configure udev rules for lumos (run as root)\n"
       "  -m, --machine-readable       print raw brightness value\n"
       "  -r, --human-readable         print brightness with raw and percent\n"
       "  -a, --adjust <up|down>       step adjust by 10%%\n"

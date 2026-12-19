@@ -4,8 +4,9 @@ INCLUDEDIR := $(PREFIX)/include
 MANPREFIX  := $(PREFIX)/share/man
 
 CC       ?= gcc
-CFLAGS   ?= -std=c11 -Wall -Wextra -Iinclude $(shell pkg-config --cflags x11)
-LDFLAGS  ?= $(shell pkg-config --libs x11) -lm -li2c
+CFLAGS   ?= -std=c11 -O2 -Wall -Wextra
+CPPFLAGS += -Iinclude $(shell pkg-config --cflags x11)
+LDLIBS   += $(shell pkg-config --libs x11) -lm -li2c
 
 SRC      := src/main.c src/brightness.c src/udev_setup.c
 TARGET   := lumos
@@ -15,8 +16,8 @@ MANPAGE  := $(wildcard docs/*.1)
 
 all: $(TARGET)
 
-$(TARGET): $(SRC)
-	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
+$(TARGET): $(SRC) $(wildcard include/*.h)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(SRC) $(LDLIBS)
 
 clean:
 	rm -f $(TARGET)
@@ -33,7 +34,6 @@ endif
 
 uninstall:
 	rm -f $(DESTDIR)$(BINDIR)/$(TARGET)
-	rm -f $(DESTDIR)$(INCLUDEDIR)/brightness.h
 ifneq ($(MANPAGE),)
 	rm -f $(DESTDIR)$(MANPREFIX)/man1/$(notdir $(MANPAGE))
 endif
